@@ -93,6 +93,8 @@ class JavascriptMinify(object):
 
         previous = ';'
         previous_non_space = ';'
+        previous2_non_space = ';'
+        last_word = ''
         next1 = read(1)
 
         while next1:
@@ -140,7 +142,14 @@ class JavascriptMinify(object):
                         do_space = True
                     next1 = previous
                 else:
-                    if previous_non_space in '{(,=:[?!&|;' or self.is_return:
+                    if previous_non_space in '{(,=:[?!&|;*%<>^~' \
+                            or (previous_non_space in '+-'
+                                and previous2_non_space != previous_non_space) \
+                            or self.is_return \
+                            or last_word in ('return', 'typeof', 'case',
+                                            'delete', 'void', 'in',
+                                            'instanceof', 'new', 'do',
+                                            'else', 'throw'):
                         self.regex_literal(next1, next2)
                         # hackish: after regex literal next1 is still /
                         # (it was the initial /, now it's the last /)
@@ -162,7 +171,13 @@ class JavascriptMinify(object):
                     quote_buf = []
 
             if next1 >= '!':
+                previous2_non_space = previous_non_space
                 previous_non_space = next1
+
+            if next1.isalpha() or next1 in '_$':
+                last_word += next1
+            elif next1 >= '!':
+                last_word = ''
 
             if next1 == '\\':
                 escape_slash_count += 1
